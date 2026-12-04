@@ -1,11 +1,11 @@
 # abcat
 
-[English](./README.en.md) | [한국어](./README.md)
+[English](https://github.com/partrita/abcat/blob/main/README.en.md) | [한국어](https://github.com/partrita/abcat/blob/main/README.md)
 
 [![PyPI](https://img.shields.io/pypi/v/abcat?label=PyPI)](https://pypi.org/project/abcat/)
 [![Python 3.14+](https://img.shields.io/badge/python-3.14%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![CI](https://github.com/partrita/abcat/actions/workflows/ci.yml/badge.svg)](https://github.com/partrita/abcat/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/github/license/partrita/abcat.svg)](./LICENSE)
+[![License: MIT](https://img.shields.io/github/license/partrita/abcat.svg)](https://github.com/partrita/abcat/blob/main/LICENSE)
 
 `abcat` is a Python CLI and library that analyzes antibody heavy and light chain amino acid sequences.
 It numbers variable domains (VH, VL) with [ANARCII](https://github.com/oxpig/ANARCII) to extract CDR1–3 and FR1–4. It aligns constant domains (CH1–CH3, CL) to human C gene references to determine isotype, subclass, IMGT allele, and allotype/isoallotype.
@@ -250,7 +250,7 @@ When you push a `v*` tag or publish a GitHub Release, `.github/workflows/publish
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](https://github.com/partrita/abcat/blob/main/LICENSE)
 
 ## References
 

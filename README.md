@@ -1,11 +1,11 @@
 # abcat
 
-[English](./README.en.md) | [한국어](./README.md)
+[English](https://github.com/partrita/abcat/blob/main/README.en.md) | [한국어](https://github.com/partrita/abcat/blob/main/README.md)
 
 [![PyPI](https://img.shields.io/pypi/v/abcat?label=PyPI)](https://pypi.org/project/abcat/)
 [![Python 3.14+](https://img.shields.io/badge/python-3.14%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![CI](https://github.com/partrita/abcat/actions/workflows/ci.yml/badge.svg)](https://github.com/partrita/abcat/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/github/license/partrita/abcat.svg)](./LICENSE)
+[![License: MIT](https://img.shields.io/github/license/partrita/abcat.svg)](https://github.com/partrita/abcat/blob/main/LICENSE)
 
 `abcat`은 항체 중쇄와 경쇄의 아미노산 서열을 분석하는 Python CLI/라이브러리입니다.
 가변영역(VH, VL)은 [ANARCII](https://github.com/oxpig/ANARCII)로 넘버링해 CDR1–3과 FR1–4를 추출하고, 불변영역(CH1–CH3, CL)은 인간 C 유전자 참조서열과 정렬해 isotype, subclass, IMGT allele, allotype/isoallotype을 판정합니다.
@@ -250,7 +250,7 @@ c = analyze_cdomain(seq)
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](https://github.com/partrita/abcat/blob/main/LICENSE)
 
 ## References
 
