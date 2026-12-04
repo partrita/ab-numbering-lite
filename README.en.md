@@ -2,49 +2,155 @@
 
 [English](./README.en.md) | [한국어](./README.md)
 
-`abcat` is a Python CLI and library designed for unified sequence analysis of antibody Heavy and Light chains across both Variable Domains (VH, VL) and Constant Domains (CH1, CH2, CH3, CL), leveraging [ANARCII](https://github.com/oxpig/ANARCII) as a core dependency.
+[![PyPI](https://img.shields.io/pypi/v/abcat?label=PyPI)](https://pypi.org/project/abcat/)
+[![Python 3.14+](https://img.shields.io/badge/python-3.14%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![CI](https://github.com/partrita/abcat/actions/workflows/ci.yml/badge.svg)](https://github.com/partrita/abcat/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/partrita/abcat.svg)](./LICENSE)
 
-For Variable Domains, `abcat` uses ANARCII to perform numbering (IMGT, Kabat, Chothia, Martin, AHo) and to delineate CDR1, CDR2, and CDR3 loops. For Constant Domains, it performs sequence alignments and fingerprint matching to determine Isotype, Subclass, IMGT Allele, Isoallotype, and Allotype.
+`abcat` is a Python CLI and library that analyzes antibody heavy and light chain amino acid sequences.
+It numbers variable domains (VH, VL) with [ANARCII](https://github.com/oxpig/ANARCII) to extract CDR1–3 and FR1–4. It aligns constant domains (CH1–CH3, CL) to human C gene references to determine isotype, subclass, IMGT allele, and allotype/isoallotype.
 
-## Key Features
+Use `abcat analyze` for a full chain (V+C) sequence. Use `abcat vdomain` for a variable-domain-only sequence.
 
-1. **Variable Domain (VH / VL) Analysis (Powered by ANARCII):**
-   - Precise Variable Domain boundary detection and IMGT/Kabat/Chothia/Martin/AHo numbering.
-   - Automatic extraction of CDR1, CDR2, CDR3 and Framework (FR1, FR2, FR3, FR4) sequences and lengths.
-   - Heavy chain (VH) and Light chain (VK, VL) classification with confidence scores.
+## Features
 
-2. **Constant Domain Analysis (Isotype, Subclass, IMGT Allele, Isoallotype, Allotype):**
-   - Automatic identification of Constant Regions (CH1, Hinge, CH2, CH3 / CL).
-   - Isotype determination: Heavy chain (`IgG`, `IgA`, `IgM`, `IgE`, `IgD`), Light chain (`Kappa`, `Lambda`).
-   - Subclass classification: `IgG1`, `IgG2`, `IgG3`, `IgG4`, `IgA1`, `IgA2`, `IGKC`, `IGLC1`–`IGLC7`.
-   - IMGT Allele classification based on EU numbering key polymorphic positions:
-     - `IGHG1*01`–`IGHG1*13`, `IGHG2*01`–`IGHG2*06`, `IGHG3*01`–`IGHG3*19`, `IGHG4*01`–`IGHG4*04`, `IGKC*01`–`IGKC*04`, `IGHE*01`–`IGHE*04`.
-   - Allotype and Isoallotype determination via IMGT polymorphic residue fingerprints:
-     - Heavy chain: `G1m1`, `G1m2`, `G1m3`, `G1m17`, `G1m27`, `G1m28`, `G2m..`, `G2m23`, `G3m5`–`G3m28`, `nG1m1`, `nG1m17`, `nG3m5`, `nG3m11`, `nG3m21`, `nG4m(a)`, `nG4m(b)`, `IGHE*01`–`IGHE*04`, etc.
-     - Light chain: `Km1`, `Km1,2`, `Km3`, etc.
+### Variable domain (VH / VL)
 
-3. **CLI and Python API Support:**
-   - Single sequence analysis and FASTA batch file processing.
-   - Comprehensive reporting in CSV, JSON, and rich console table formats.
+- ANARCII numbering: `imgt`, `kabat`, `chothia`, `martin`, `aho`
+- Extraction of CDR1, CDR2, CDR3, and FR1–FR4 sequences and lengths
+- Automatic heavy chain (VH) and light chain (Kappa/Lambda) classification with a confidence score
+- Built-in consensus alignment fallback when ANARCII cannot load (lower accuracy)
 
-## Tech Stack
+### Constant domain (CH1–CH3 / CL)
 
-- Python: 3.14+
-- Dependency Management: `uv`
-- V-Domain Analysis: `anarcii` (https://github.com/oxpig/ANARCII)
-- C-Domain Alignment & Sequence Comparison: `biopython`
-- Data Models: `pydantic`
-- CLI Framework: `typer` / `rich`
-- Testing & Quality: `pytest`, `ruff`, `mypy`, `ty`
+- Detection of the constant region start and alignment to human C gene references
+- Isotype: `IgG`, `IgA`, `IgM`, `IgE`, `IgD` / `Kappa`, `Lambda`
+- Subclass: `IgG1`–`IgG4`, `IgA1`, `IgA2`, `IGKC`, `IGLC1`, `IGLC2`, `IGLC3`, `IGLC7`
+- IMGT allele: major alleles of `IGHG1`–`IGHG4`, `IGKC`, and `IGHE` (see [supported alleles](#supported-imgt-alleles))
+- Allotype/Isoallotype: `G1m`, `G2m`, `G3m`, `G4m`, and `Km` markers, including isoallotypes such as `nG1m1` and `nG3m5`
 
-## Architecture & Workflow
+### CLI and Python API
+
+- Single-sequence analysis and FASTA batch analysis
+- JSON, CSV, and console table output
+
+## Installation
+
+### From PyPI
+
+```bash
+uv pip install abcat
+# or
+pip install abcat
+```
+
+### Development setup from source
+
+```bash
+git clone https://github.com/partrita/abcat.git
+cd abcat
+
+# Install dependencies and development tools
+uv sync --all-extras
+
+# Run tests
+uv run pytest
+
+# Check the CLI
+uv run abcat --help
+```
+
+`abcat` requires Python 3.14 or newer. `uv` prepares a Python 3.14 interpreter that matches `.python-version`.
+
+## Usage
+
+### 1. Analyze a full chain
+
+```bash
+SEQ="EVQLVESGGGLVQPGGSLRLSCAASGFTFSDHYMDWVRQAPGKGLEWVGRIRSKANSYAT
+AYAASVKGRFTISRDDSKNTLYLQMNSLRAEDTAVYYCARFDAYWGQGTLVTVSSASTKG
+PSVFPLAPSSKSTSGGTAALGCLVKDYFPEPVTVSWNSGALTSGVHTFPAVLQSSGLYSL
+SSVVTVPSSSLGTQTYICNVNHKPSNTKVDKKVEPKSCDKTHTCPPCPAPELLGGPSVFL
+FPPKPKDTLMISRTPEVTCVVVDVSHEDPEVKFNWYVDGVEVHNAKTKPREEQYNSTYRV
+VSVLTVLHQDWLNGKEYKCKVSNKALPAPIEKTISKAKGQPREPQVYTLPPSRDELTKNQ
+VSLTCLVKGFYPSDIAVEWESNGQPENNYKTTPPVLDSDGSFFLYSKLTVDKSRWQQGNV
+FSCSVMHEALHNHYTQKSLSLSPGK"
+
+abcat analyze --sequence "$SEQ"
+```
+
+`analyze` prints a summary table to the console. Add `--verbose` to show allotypes and CDR sequences.
+
+```bash
+abcat analyze --sequence "$SEQ" --verbose
+```
+
+### 2. Select a numbering scheme
+
+```bash
+abcat analyze --sequence "$SEQ" --scheme kabat
+abcat vdomain --sequence "$SEQ" --scheme martin
+```
+
+Supported schemes are `imgt` (default), `kabat`, `chothia`, `martin`, and `aho`.
+
+### 3. Analyze a variable domain only
+
+```bash
+abcat vdomain --sequence "$SEQ"
+abcat vdomain --input examples/full_antibodies.fasta --scheme kabat
+```
+
+`--input` uses the first record in the FASTA file.
+
+### 4. Analyze a constant domain only
+
+```bash
+abcat cdomain --sequence "$SEQ"
+```
+
+### 5. Batch analysis from FASTA
+
+```bash
+abcat batch --input examples/full_antibodies.fasta --output results.csv --format csv
+abcat analyze --input examples/full_antibodies.fasta --output results.json --format json
+```
+
+`batch` analyzes all records and reports the number of successes and failures. A failed record stays in the result with `Status=FAILED` and a warning. The other records continue to run.
+
+### 6. Python API
+
+```python
+from abcat import analyze_cdomain, analyze_chain, analyze_vdomain
+
+seq = "<AMINO_ACID_SEQUENCE>"  # Full chain sequence from the example above
+
+result = analyze_chain(seq, sequence_id="my_antibody", scheme="martin")
+print(result.v_analysis.chain_type.value)  # Heavy / Kappa / Lambda
+print(result.v_analysis.cdrs["CDR1"].sequence)
+print(result.c_analysis.subclass, result.c_analysis.imgt_allele)
+print(result.c_analysis.allotype_summary)
+
+v = analyze_vdomain(seq, scheme="kabat")
+c = analyze_cdomain(seq)
+```
+
+`analyze_chain` returns a `FullChainAnalysis`. `analyze_vdomain` and `analyze_cdomain` return the result model for each domain.
+
+## Output
+
+The default `analyze` table shows Seq ID, Chain, Scheme, Isotype, Subclass, IMGT Allele, and Status. `--verbose` adds Allotypes and CDR1–3 columns.
+
+With `--output`, `--format json` writes the full result, including numbering, CDRs, and allotypes. `--format csv` writes the summary columns. Alleles that share the same key residues can appear together, for example `IGHG1*01, IGHG1*02`.
+
+## How it works
 
 ```text
-[Input Amino Acid Sequence (Full Heavy/Light Chain or V+C)]
+[Input Amino Acid Sequence (Full Chain or V+C)]
                      │
                      ▼
        ┌──────────────────────────┐
-       │     ANARCII Wrapper      │  (V-domain Numbering & Classification)
+       │     ANARCII Numbering    │
        └─────────────┬────────────┘
                      │
          ┌───────────┴───────────┐
@@ -53,7 +159,7 @@ For Variable Domains, `abcat` uses ANARCII to perform numbering (IMGT, Kabat, Ch
 │ V-Domain Engine  │    │      Constant Domain Engine       │
 │                  │    │                                   │
 │ - VH / VL Check  │    │ - Constant Region Extraction      │
-│ - IMGT Numbering │    │ - C-Gene Profile Alignment        │
+│ - Numbering      │    │ - C-Gene Profile Alignment        │
 │ - CDR1/2/3 Bounds│    │ - Isotype & Subclass Matching     │
 │ - FR1/2/3/4      │    │ - IMGT Allele Classification      │
 │                  │    │ - Allotype/Isoallotype Fingerprint│
@@ -66,16 +172,16 @@ For Variable Domains, `abcat` uses ANARCII to perform numbering (IMGT, Kabat, Ch
             └──────────────────────────┘
 ```
 
-## IMGT Constant Domain Alleles (Reference)
+## Supported IMGT alleles
 
-`abcat` identifies IMGT alleles through key amino acid residue combinations (fingerprints) based on EU numbering:
+The tables below list every allele in `data/imgt_alleles.json`. Alleles that share the same key residues can be reported together.
 
-### 1. IGHG1 (IgG1) Alleles
+### IGHG1 (IgG1)
 
-| IMGT Allele | Subclass | Allotype Association | Key EU Positions & Residues                          |
+| IMGT Allele | Subclass | Allotype Association | Key EU Positions and Residues                        |
 | :---------- | :------- | :------------------- | :--------------------------------------------------- |
 | `IGHG1*01`  | IgG1     | G1m17,1              | 214K, 309L, 356D, 358L, 384N                         |
-| `IGHG1*02`  | IgG1     | G1m17,1              | 214K, 309L, 356D, 358L, 384N (silent variant of *01) |
+| `IGHG1*02`  | IgG1     | G1m17,1              | 214K, 309L, 356D, 358L, 384N (silent variant of `*01`) |
 | `IGHG1*03`  | IgG1     | G1m3, nG1m1          | 199I, 214R, 309L, 356E, 358M, 384N                   |
 | `IGHG1*04`  | IgG1     | G1m17,1,27           | 214K, 309L, 356D, 358L, 384N, 422I                   |
 | `IGHG1*05`  | IgG1     | G1m17,1,28           | 214K, 309L, 356D, 358L, 384N, 435R, 436Y             |
@@ -84,14 +190,14 @@ For Variable Domains, `abcat` uses ANARCII to perform numbering (IMGT, Kabat, Ch
 | `IGHG1*11`  | IgG1     | G1m17,1 (309V)       | 214K, 309V, 356D, 358L, 384N                         |
 | `IGHG1*13`  | IgG1     | G1m17,1 (296F)       | 214K, 296F, 309L, 356D, 358L, 384N                   |
 
-### 2. IGHG2, IGHG3, IGHG4 & Light Chain Alleles
+### IGHG2–4, IGKC, and IGHE
 
 | Subclass | IMGT Allele       | Allotype / Marker | Key Residues (EU numbering)  |
 | :------- | :---------------- | :---------------- | :--------------------------- |
 | **IgG2** | `IGHG2*01`        | G2m.. (G2m-)      | 192S, 193L, 282V, 309V       |
 |          | `IGHG2*02`        | G2m23             | 282M                         |
 |          | `IGHG2*04`        | G2m(ny)           | 192N, 193F, 282V             |
-|          | `IGHG2*06`        | -                 | 282V                         |
+|          | `IGHG2*06`        | —                 | 282V                         |
 | **IgG3** | `IGHG3*01`        | G3m5,26           | 291P, 384S, 435R, 436F       |
 |          | `IGHG3*04`        | G3m21             | 291L, 384S, 435H, 436Y       |
 |          | `IGHG3*11`        | G3m5,13,14        | 397V, 419Q, 435R, 436F       |
@@ -103,13 +209,17 @@ For Variable Domains, `abcat` uses ANARCII to perform numbering (IMGT, Kabat, Ch
 |          | `IGHG3*19`        | G3m16,5           | 292W, 384S, 435R, 436F       |
 | **IgG4** | `IGHG4*01`        | nG4m(a)           | 309L                         |
 |          | `IGHG4*02`        | nG4m(b)           | 309V                         |
-|          | `IGHG4*03`        | -                 | 309L, 409K                   |
-|          | `IGHG4*04`        | -                 | 309L, 445P                   |
+|          | `IGHG4*03`        | —                 | 309L, 409K                   |
+|          | `IGHG4*04`        | —                 | 309L, 445P                   |
 | **IGKC** | `IGKC*01` / `*04` | Km3               | 153A, 191V                   |
 |          | `IGKC*02`         | Km1,2             | 153A, 191L                   |
 |          | `IGKC*03`         | Km1               | 153V, 191L                   |
+| **IgE**  | `IGHE*01`         | —                 | 141C, 246W                   |
+|          | `IGHE*02`         | —                 | 141W, 247W                   |
+|          | `IGHE*03`         | —                 | 141C, 247L                   |
+|          | `IGHE*04`         | —                 | 141W, 247W                   |
 
-## Key Allotype Fingerprints (Reference)
+## Key allotype fingerprints
 
 | Subclass / Chain | Marker / Allotype         | IMGT / EU Position              | Key Polymorphisms                                   |
 | :--------------- | :------------------------ | :------------------------------ | :-------------------------------------------------- |
@@ -122,85 +232,21 @@ For Variable Domains, `abcat` uses ANARCII to perform numbering (IMGT, Kabat, Ch
 | IgG3 (CH3)       | `G3m5` vs `nG3m5`         | CH3 EU 435, 436                 | R435/F436 = G3m5, H435/Y436 = nG3m5                 |
 | IgG3 (CH3)       | `G3m26`                   | CH3 EU 436                      | R436 = G3m26                                        |
 | IgG4 (CH2)       | `nG4m(a)` vs `nG4m(b)`    | CH2 EU 309                      | L309 = nG4m(a), V309 = nG4m(b)                      |
-| IgE (CH1, CH2)   | `IGHE*01`–`IGHE*04`       | CH1 IMGT 41, CH2 IMGT 41        | C141/W246 (*01), W141/W246 (*02), C141/L246 (*03)   |
+| IgE (CH1, CH2)   | `IGHE*01`–`IGHE*04`       | EU 141, 246/247                 | C141/W246 (*01), W141/W247 (*02), C141/L247 (*03), W141/W247 (*04) |
 | Kappa (CL)       | `Km1` vs `Km1,2` vs `Km3` | CL IMGT 45, 83 (EU 153, 191)    | V153/L191 = Km1, A153/L191 = Km1,2, A153/V191 = Km3 |
 
-> **Note on Engineered Antibodies (e.g., Trastuzumab):**  
-> Trastuzumab's Heavy Chain Fc differs from the natural G1m1,17 form by harboring an engineered `E356-M358` motif in the CH3 region to remove the G1m1 epitope. Consequently, the analyzer identifies only the `G1m17` allotype (`G1m17 only`), and classifies the `E356/M358` segment as the `nG1m1` isoallotype.
+> **Note on Fc engineering:** When positions 356 and 358 in CH3 differ from the natural G1m1 form (`D356/L358`), for example with `E356/M358`, the G1m1 epitope is absent. The analyzer identifies only `G1m17` and classifies the region as the `nG1m1` isoallotype.
 
-## Installation
+## Limitations
 
-### 1. From PyPI
+- Input must be amino acid sequences. Nucleotide sequences are not supported.
+- The constant-domain allele and allotype reference data cover human heavy and light chains.
+- `analyze` expects a full chain (V+C) sequence. Use `vdomain` to analyze a variable domain only.
+- Allele calls use key EU-numbered residues. Alleles with the same combination are not separated and can appear together.
 
-```bash
-uv pip install abcat
-```
+## Publishing
 
-### 2. Development Setup (using `uv`)
-
-```bash
-# Clone repository
-git clone https://github.com/user/abcat.git
-cd abcat
-
-# Sync virtual environment including development dependencies
-uv sync --extra dev
-
-# Run tests and CLI
-uv run pytest
-uv run abcat analyze --sequence EVQLVES...
-```
-
-## CLI & Python API Usage Example
-
-### 1. CLI Examples
-
-```bash
-# Basic analysis (IMGT scheme)
-abcat analyze --sequence EVQLVESGGGLVQPGGSLRLSCAASGFTFSDHYMDWVRQAPGKGLEWVGRIRSKANSYATAYAASVKGRFTISRDDSKNTLYLQMNSLRAEDTAVYYCARFDAYWGQGTLVTVSSASTKGPSVFPLAPSSKSTSGGTAALGCLVKDYFPEPVTVSWNSGALTSGVHTFPAVLQSSGLYSLSSVVTVPSSSLGTQTYICNVNHKPSNTKVDKKVEPKSCDKTHTCPPCPAPELLGGPSVFLFPPKPKDTLMISRTPEVTCVVVDVSHEDPEVKFNWYVDGVEVHNAKTKPREEQYNSTYRVVSVLTVLHQDWLNGKEYKCKVSNKALPAPIEKTISKAKGQPREPQVYTLPPSRDELTKNQVSLTCLVKGFYPSDIAVEWESNGQPENNYKTTPPVLDSDGSFFLYSKLTVDKSRWQQGNVFSCSVMHEALHNHYTQKSLSLSPGK
-
-# Sequence containing line breaks (wrap with quotes)
-abcat analyze --sequence "EVQLLESGGGLVQPGGSLRLSCAASGIDLSTYAMGWVRQAPGKGLEWVGLIHRSGRTYYA
-TWAKGRFTISKDSSKNTLYLQMNSLRAEDTAVYYCTRSYPDYSATASIWGQGTTVTVSSA
-STKGPSVFPLAPSSKSTSGGTAALGCLVKDYFPEPVTVSWNSGALTSGVHTFPAVLQSSG
-LYSLSSVVTVPSSSLGTQTYICNVNHKPSNTKVDKKVEPKSCDKTHTCPPCPAPELLGGP
-SVFLFPPKPKDTLMISRTPEVTCVVVDVSHEDPEVKFNWYVDGVEVHNAKTKPREEQYNS
-TYRVVSVLTVLHQDWLNGKEYKCKVSNKALPAPIEKTISKAKGQPREPQVYTLPPSREEM
-TKNQVSLTCLVKGFYPSDIAVEWESNGQPENNYKTTPPVLDSDGSFFLYSKLTVDKSRWQ
-QGNVFSCSVMHEALHNHYTQKSLSLSPGK"
-
-# Specify numbering scheme (supports imgt, kabat, martin, chothia, aho)
-abcat analyze --sequence EVQLVES... --scheme kabat
-abcat vdomain --sequence EVQLVES... --scheme martin
-abcat vdomain --sequence EVQLVES... --scheme chothia
-abcat vdomain --sequence EVQLVES... --scheme aho
-
-# Batch analysis from FASTA file to CSV
-abcat batch --input examples/full_antibodies.fasta --output results.csv --format csv --scheme imgt
-```
-
-### 2. Python API Example
-
-```python
-from abcat import analyze_chain, analyze_vdomain
-
-seq = "EVQLVESGGGLVQPGGSLRLSCAASGFTFSDHYMDWVRQAPGKGLEWVGRIRSKANSYATAYAASVKGRFTISRDDSKNTLYLQMNSLRAEDTAVYYCARFDAYWGQGTLVTVSSASTKGPSVFPLAPSSKSTSGGTAALGCLVKDYFPEPVTVSWNSGALTSGVHTFPAVLQSSGLYSLSSVVTVPSSSLGTQTYICNVNHKPSNTKVDKKVEPKSCDKTHTCPPCPAPELLGGPSVFLFPPKPKDTLMISRTPEVTCVVVDVSHEDPEVKFNWYVDGVEVHNAKTKPREEQYNSTYRVVSVLTVLHQDWLNGKEYKCKVSNKALPAPIEKTISKAKGQPREPQVYTLPPSRDELTKNQVSLTCLVKGFYPSDIAVEWESNGQPENNYKTTPPVLDSDGSFFLYSKLTVDKSRWQQGNVFSCSVMHEALHNHYTQKSLSLSPGK"
-
-# Analyze with Martin scheme
-result_martin = analyze_chain(seq, scheme="martin")
-print("Scheme:", result_martin.v_analysis.scheme)
-print("CDR1:", result_martin.v_analysis.cdrs["CDR1"].sequence)
-print("CDR2:", result_martin.v_analysis.cdrs["CDR2"].sequence)
-print("CDR3:", result_martin.v_analysis.cdrs["CDR3"].sequence)
-
-# Analyze only V-Domain with Kabat scheme
-v_kabat = analyze_vdomain(seq, scheme="kabat")
-print("Kabat CDR3:", v_kabat.cdrs["CDR3"].sequence)
-```
-
-## PyPI Deployment (GitHub Actions)
-
-When a GitHub Release is created, the workflow builds wheels and source distributions using `uv build` and automatically publishes them to PyPI via PyPI Trusted Publisher (OIDC).
+When you push a `v*` tag or publish a GitHub Release, `.github/workflows/publish.yml` builds the sdist and wheel with `uv build` and publishes them to PyPI with Trusted Publishing (OIDC).
 
 ## License
 
